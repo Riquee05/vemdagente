@@ -208,7 +208,9 @@ function ApoiarPage() {
             </div>
 
             <div className="mt-6 border-2 border-foreground bg-surface p-4">
-              <p className="min-h-[6rem] select-text whitespace-pre-wrap leading-relaxed">{textoAtivo}</p>
+              <p className="min-h-[6rem] select-text whitespace-pre-wrap leading-relaxed">
+                {textoAtivo}
+              </p>
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">

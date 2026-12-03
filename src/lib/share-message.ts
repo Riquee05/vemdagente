@@ -26,7 +26,12 @@ export async function shareMessage(
     await share({ title: "Vem da Gente", text: message, url });
     return "shared";
   } catch (error) {
-    if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError")
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "name" in error &&
+      error.name === "AbortError"
+    )
       return "cancelled";
     return "share-failed";
   }
