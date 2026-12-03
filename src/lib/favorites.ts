@@ -6,11 +6,13 @@ export function parseFavorites(raw: string | null): string[] {
     if (!Array.isArray(values)) return [];
     return [
       ...new Set(
-        values.filter(
-          (value): value is string =>
-            typeof value === "string" &&
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
-        ),
+        values
+          .filter(
+            (value): value is string =>
+              typeof value === "string" &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
+          )
+          .map((value) => value.toLowerCase()),
       ),
     ].slice(0, MAX_FAVORITES);
   } catch {

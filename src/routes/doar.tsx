@@ -56,7 +56,16 @@ function DoarPage() {
           não exige conta.
         </p>
 
-        <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+        <div className="mt-10">
+          <PointSearch
+            kindHint="donate"
+            initialCategoryId={categoria}
+            initialQuery={local}
+            initialCauseId={causa}
+          />
+        </div>
+
+        <ol className="mt-10 grid gap-4 sm:grid-cols-3">
           {[
             {
               step: "01",
@@ -81,15 +90,6 @@ function DoarPage() {
             </li>
           ))}
         </ol>
-
-        <div className="mt-10">
-          <PointSearch
-            kindHint="donate"
-            initialCategoryId={categoria}
-            initialQuery={local}
-            initialCauseId={causa}
-          />
-        </div>
 
         <div className="mt-12 rounded-xl border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">Conhece um ponto que não está aqui?</h2>

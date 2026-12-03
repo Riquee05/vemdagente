@@ -9,6 +9,12 @@ describe("local favorites and sharing", () => {
     expect(parseFavorites(JSON.stringify({ id }))).toEqual([]);
     expect(parseFavorites(JSON.stringify([id, id, null, "unsafe-id"]))).toEqual([id]);
   });
+  it("normalizes UUID casing and removes duplicates", () => {
+    const mixed = "ABCDEF12-ABCD-4123-ABCD-123456789ABC";
+    expect(parseFavorites(JSON.stringify([mixed, mixed.toLowerCase()]))).toEqual([
+      mixed.toLowerCase(),
+    ]);
+  });
   it("bounds the saved list", () => {
     const ids = Array.from(
       { length: 250 },
@@ -27,6 +33,12 @@ describe("local favorites and sharing", () => {
 });
 describe("review warnings", () => {
   const now = Date.parse("2026-10-07T12:00:00Z");
+  it("flags future confirmations", () => {
+    expect(pointReviewReason({ confirmed_at: "2026-10-07T12:00:01Z" }, now)).toContain(
+      "inconsistente",
+    );
+    expect(pointReviewReason({ confirmed_at: "2026-10-07T12:00:00Z" }, now)).toBeNull();
+  });
   it("flags missing, invalid, stale and explicitly questioned confirmations", () => {
     expect(pointReviewReason({ confirmed_at: null }, now)).toContain("sem confirmação");
     expect(pointReviewReason({ confirmed_at: "bad" }, now)).toContain("sem confirmação");

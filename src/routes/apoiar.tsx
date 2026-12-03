@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/page-shell";
 import { MoneyNotice } from "@/components/money-notice";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { copyMessage, shareMessage } from "@/lib/share-message";
 
 export const Route = createFileRoute("/apoiar")({
   head: () => ({
@@ -120,35 +120,39 @@ type MensagemId = ReturnType<typeof useMensagens>[number]["id"];
 function ApoiarPage() {
   const siteUrl = usePublicUrl();
   const mensagens = useMensagens(siteUrl);
-  const [copiado, setCopiado] = useState(false);
+  const [status, setStatus] = useState<
+    "idle" | "copying" | "copied" | "copy-failed" | "sharing" | "shared" | "share-failed"
+  >("idle");
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => {
+    setCanShare(typeof navigator.share === "function");
+  }, []);
+  const pending = status === "copying" || status === "sharing";
   const [mensagemAtiva, setMensagemAtiva] = useState<MensagemId>(mensagens[0].id);
   const textoAtivo = mensagens.find((m) => m.id === mensagemAtiva)?.texto ?? mensagens[0].texto;
 
   const copiar = async (texto: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
-    } catch {
-      // Fallback silencioso: em alguns navegadores antigos a API pode falhar.
-    }
+    setStatus("copying");
+    const clipboard = navigator.clipboard;
+    setStatus(await copyMessage(texto, clipboard?.writeText?.bind(clipboard)));
   };
 
   const compartilharNativo = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "Vem da Gente",
-          text: textoAtivo,
-          url: siteUrl,
-        });
-        return;
-      } catch {
-        // Usuário cancelou ou não suporta: segue para os botões.
-      }
-    }
-    await copiar(textoAtivo);
+    setStatus("sharing");
+    const result = await shareMessage(textoAtivo, siteUrl, navigator.share?.bind(navigator));
+    setStatus(result === "cancelled" ? "idle" : result);
   };
+
+  const statusMessage =
+    status === "copied"
+      ? "Mensagem copiada. Cole onde quiser compartilhar."
+      : status === "copy-failed"
+        ? "Não foi possível copiar automaticamente. Selecione o texto acima e copie manualmente."
+        : status === "shared"
+          ? "Mensagem compartilhada."
+          : status === "share-failed"
+            ? "Não foi possível compartilhar. Use os botões abaixo ou copie a mensagem."
+            : "";
 
   return (
     <PageShell>
@@ -185,7 +189,13 @@ function ApoiarPage() {
               {mensagens.map((m) => (
                 <button
                   key={m.id}
-                  onClick={() => setMensagemAtiva(m.id)}
+                  type="button"
+                  aria-pressed={mensagemAtiva === m.id}
+                  disabled={pending}
+                  onClick={() => {
+                    setMensagemAtiva(m.id);
+                    setStatus("idle");
+                  }}
                   className={`rounded-none border-2 px-3 py-1 text-sm font-semibold uppercase tracking-wide transition-colors ${
                     mensagemAtiva === m.id
                       ? "border-foreground bg-foreground text-background"
@@ -198,15 +208,16 @@ function ApoiarPage() {
             </div>
 
             <div className="mt-6 border-2 border-foreground bg-surface p-4">
-              <p className="min-h-[6rem] whitespace-pre-wrap leading-relaxed">{textoAtivo}</p>
+              <p className="min-h-[6rem] select-text whitespace-pre-wrap leading-relaxed">{textoAtivo}</p>
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Button
                 onClick={() => copiar(textoAtivo)}
+                disabled={pending}
                 className="card-ink-primary -rotate-1 font-display uppercase transition-transform hover:rotate-0"
               >
-                {copiado ? (
+                {status === "copied" ? (
                   <>
                     <Check className="mr-2 size-4" /> Copiado
                   </>
@@ -217,16 +228,21 @@ function ApoiarPage() {
                 )}
               </Button>
 
-              {typeof navigator.share === "function" && (
+              {canShare && (
                 <Button
                   variant="outline"
                   onClick={compartilharNativo}
+                  disabled={pending}
                   className="card-ink rotate-1 font-display uppercase transition-transform hover:rotate-0"
                 >
                   <Share2 className="mr-2 size-4" /> Compartilhar
                 </Button>
               )}
             </div>
+
+            <p role="status" aria-live="polite" className="mt-3 text-sm text-muted-foreground">
+              {statusMessage}
+            </p>
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
               {shareButtons.map((btn) => {
